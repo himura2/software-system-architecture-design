@@ -1,0 +1,42 @@
+flowchart LR
+    Participant[Участник конференции]
+    Speaker[Докладчик]
+    Organizer[Организатор]
+    Staff[Сотрудник мероприятия]
+    CommunicationService[Внешний сервис связи<br/>email / SMS / телефон]
+
+    subgraph System[Система управления конференциями]
+        direction TB
+        UC01([UC-01 [FR-01, FR-02]<br/>Просмотреть расписание и залы])
+        UC02([UC-02 [FR-03]<br/>Добавить выступление])
+        UC03([UC-03 [FR-04]<br/>Редактировать содержание выступления])
+        UC04([UC-04 [FR-05]<br/>Изменить дату, время или зал выступления])
+        UC05([UC-05 [FR-06]<br/>Проголосовать за или против выступления])
+        UC06([UC-06 [FR-07]<br/>Отправить уведомление об изменении расписания])
+        UC07([UC-07 [FR-08]<br/>Настроить оформление отдельной конференции])
+        UC08([UC-08 [FR-09]<br/>Просмотреть слайды доклада])
+        UC09([UC-09 [FR-09]<br/>Проверить право доступа])
+        UC10([UC-10 [FR-10]<br/>Оценить выступление через веб, email, SMS или телефон])
+        UC11([UC-11 [FR-11]<br/>Обновить расписание и распределение по залам])
+    end
+
+    Participant --- UC01
+    Participant --- UC05
+    Participant --- UC06
+    Participant --- UC08
+    Participant --- UC10
+
+    Speaker --- UC02
+    Speaker --- UC03
+    Speaker --- UC04
+
+    Organizer --- UC06
+    Organizer --- UC07
+    Organizer --- UC11
+
+    Staff --- UC11
+
+    CommunicationService --- UC06
+    CommunicationService --- UC10
+
+    UC08 -.->|«include»| UC09
