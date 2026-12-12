@@ -1,0 +1,47 @@
+@startuml
+title C4 — Диаграмма компонентов\nBackend API (Node.js + NestJS)
+left to right direction
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+
+rectangle "[Контейнер: SPA]\nВеб-приложение\nReact + TypeScript" as web
+database "[Контейнер: База данных]\nPostgreSQL" as db
+queue "[Контейнер: Очередь сообщений]\nRedis + BullMQ" as redis
+rectangle "[Внешняя система]\nВнешний сервис связи" as external
+
+package "[Контейнер: API] Backend API\nNode.js + NestJS" {
+  component "[Компонент: Контроллер]\nКонтроллер API\nNestJS Controller\n\nПринимает HTTP-запросы,\nпроверяет входные данные и\nпередаёт команды сервисам" as controller
+
+  component "[Компонент: Сервис приложения]\nСервис конференций\nTypeScript / NestJS Provider\n\nСоздаёт и настраивает\nконференции, управляет\nих оформлением\n\nFR-08" as conference
+  component "[Компонент: Сервис приложения]\nСервис расписания\nTypeScript / NestJS Provider\n\nФормирует расписание,\nпоказывает аудитории и\nобрабатывает изменения\n\nFR-01, FR-02, FR-05, FR-11" as schedule
+  component "[Компонент: Сервис приложения]\nСервис докладов\nTypeScript / NestJS Provider\n\nДобавляет и изменяет\nсведения о докладах\n\nFR-03, FR-04" as talk
+  component "[Компонент: Доменный сервис]\nСервис участия и оценок\nTypeScript\n\nОбрабатывает голоса\nучастников и оценки докладов\n\nFR-06, FR-10" as participation
+  component "[Компонент: Доменный сервис]\nСервис доступа к материалам\nTypeScript\n\nПроверяет право участника\nна просмотр презентаций\n\nFR-09" as slides
+  component "[Компонент: Интеграция]\nКлиент сервиса связи\nHTTP client / TypeScript\n\nПередаёт запросы внешнему\nсервису и принимает оценки\nиз внешних каналов\n\nFR-10" as communicationClient
+  component "[Компонент: Репозиторий]\nРепозиторий конференций\nTypeORM\n\nСохраняет и извлекает\nданные системы из БД" as repository
+  component "[Компонент: Публикатор событий]\nПубликатор уведомлений\nBullMQ\n\nСоздаёт задачи отправки\nуведомлений в очередь\n\nFR-07" as publisher
+}
+
+web --> controller : HTTPS — отправка запроса к API
+controller --> web : HTTPS / JSON — возврат ответа с данными
+controller --> conference : Вызов метода сервиса конференций
+controller --> schedule : Вызов метода сервиса расписания
+controller --> talk : Вызов метода сервиса докладов
+controller --> participation : Вызов метода сервиса участия и оценок
+controller --> slides : Вызов проверки прав доступа к материалам
+controller --> communicationClient : Вызов клиента внешнего сервиса связи
+
+conference --> repository : Запрос / сохранение данных конференции
+schedule --> repository : Чтение и обновление расписания
+talk --> repository : Чтение и сохранение данных докладов
+participation --> repository : Сохранение голосов и оценок
+slides --> repository : Получение данных об участии пользователя
+communicationClient --> participation : Передача полученных оценок\nдля обработки
+repository --> db : SQL по TCP — чтение и запись данных
+conference --> publisher : Создание задачи уведомления
+schedule --> publisher : Публикация события об изменении расписания
+publisher --> redis : Добавление задачи в очередь BullMQ
+external --> communicationClient : HTTPS / Webhook — передача оценки из внешнего канала
+@enduml

@@ -1,0 +1,35 @@
+@startuml
+title C4 — Container Diagram\nСистема управления конференциями
+left to right direction
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+
+actor "Участник конференции" as participant
+actor "Докладчик" as speaker
+actor "Организатор" as organizer
+actor "Сотрудник мероприятия" as staff
+rectangle "[External System]\nВнешний сервис связи\nEmail / SMS" as external
+
+package "[Software System] Система управления конференциями" {
+  rectangle "[Container: SPA]\nWeb Application\nReact + TypeScript\n\nПользовательский интерфейс" as web
+  rectangle "[Container: API]\nBackend API\nNode.js + NestJS\n\nREST API и бизнес-логика" as api
+  rectangle "[Container: Worker]\nNotification Worker\nNode.js + BullMQ\n\nФоновая обработка уведомлений" as worker
+  database "[Container: Database]\nPostgreSQL\n\nПользователи, конференции,\nрасписание, выступления,\nголоса, оценки и права доступа" as db
+  queue "[Container: Queue]\nRedis + BullMQ\n\nОчередь фоновых задач" as redis
+}
+
+participant --> web : Использование интерфейса\nHTTPS
+speaker --> web : Управление выступлениями\nHTTPS
+organizer --> web : Управление конференциями\nHTTPS
+staff --> web : Корректировка расписания\nHTTPS
+
+web --> api : Запросы REST API\nHTTPS / JSON
+api --> web : Ответы API\nHTTPS / JSON
+api --> db : Чтение и запись данных\nSQL / TCP
+api --> redis : Публикация задач уведомлений\nBullMQ / Redis
+redis --> worker : Получение фоновых задач\nBullMQ / Redis
+worker --> external : Отправка Email/SMS\nHTTPS / REST API
+external --> api : Передача внешних оценок\nHTTPS / Webhooks
+@enduml

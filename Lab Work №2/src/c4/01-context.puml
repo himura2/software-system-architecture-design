@@ -1,0 +1,22 @@
+@startuml
+title C4 — System Context\nСистема управления конференциями
+left to right direction
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam packageStyle rectangle
+
+actor "Участник конференции\n[Person]" as participant
+actor "Докладчик\n[Person]" as speaker
+actor "Организатор конференции\n[Person]" as organizer
+actor "Сотрудник мероприятия\n[Person]" as staff
+
+rectangle "[System]\nСистема управления конференциями\n\nВеб-система для управления конференциями,\nрасписанием, выступлениями и участниками" as system
+rectangle "[External System]\nВнешний сервис связи\n\nEmail / SMS и приём оценок\nчерез внешние каналы" as communication
+
+participant --> system : Просмотр расписания, залов и слайдов;\nголосование и оценка\nHTTPS
+speaker --> system : Добавление и редактирование\nвыступлений\nHTTPS
+organizer --> system : Управление конференциями,\nрасписанием и уведомлениями\nHTTPS
+staff --> system : Корректировка расписания\nи распределения по залам\nHTTPS
+system --> communication : Запросы на отправку уведомлений\nHTTPS / REST API
+communication --> system : Передача оценок через внешние каналы\nHTTPS / Webhooks
+@enduml

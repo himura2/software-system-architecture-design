@@ -1,0 +1,31 @@
+@startuml
+title C4 — Component Diagram\nNotification Worker (Node.js + BullMQ)
+left to right direction
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+
+queue " [Container: Queue]\nRedis + BullMQ\n\nОчередь уведомлений" as redis
+rectangle "[External System]\nВнешний сервис связи\nEmail / SMS" as external
+
+package "[Container: Worker] Notification Worker\nNode.js + BullMQ" {
+  component "[Component: Message Consumer]\nQueue Consumer\nBullMQ Worker\n\nПолучение задач FR-07" as consumer
+  component "[Component: Application Service]\nNotification Processor\nTypeScript / Node.js\n\nОбработка задачи FR-07" as processor
+  component "[Component: Domain Service]\nRecipient Resolver\nTypeScript\n\nОпределение адресатов FR-07" as resolver
+  component "[Component: Formatter]\nMessage Formatter\nTypeScript\n\nФормирование сообщения FR-07" as formatter
+  component "[Component: Integration]\nNotification Sender\nHTTP client / Node.js\n\nПередача уведомления FR-07" as sender
+  component "[Component: Result Handler]\nDelivery Result Handler\nTypeScript / Node.js\n\nОбработка результата FR-07" as result
+}
+
+redis --> consumer : Получение задачи\nBullMQ / Redis
+consumer --> processor : In-process call
+processor --> resolver : In-process call
+resolver --> processor : Список получателей
+processor --> formatter : Данные уведомления
+formatter --> sender : Подготовленное сообщение
+sender --> external : Отправка Email/SMS\nHTTPS / REST API
+external --> sender : HTTP response\nHTTPS / JSON
+sender --> result : Результат отправки\nIn-process call
+result --> processor : Статус обработки\nIn-process call
+@enduml
