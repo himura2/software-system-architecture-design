@@ -1,0 +1,36 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+
+actor "Организатор" as Organizer
+
+package "Backend API [Node.js + TypeScript]" {
+  component "Schedule Controller\nHTTP Controller" as Controller #FFF2CC
+  component "Schedule Service\nApplication Service" as Service #FFF2CC
+  component "Schedule Rules\nDomain Rules" as Rules #FFF2CC
+  component "Schedule Repository\nPort" as RepoPort
+  component "Notification Queue\nPort" as QueuePort
+  component "PostgreSQL Schedule Repository\nInfrastructure Adapter" as PgRepo #FFF2CC
+  component "BullMQ Notification Queue\nInfrastructure Adapter" as BullAdapter #FFF2CC
+}
+
+database "PostgreSQL" as DB
+queue "Redis + BullMQ" as Redis
+
+Organizer --> Controller : HTTP POST\nизменение расписания
+Controller --> Service : changeSchedule(...)
+Service --> Rules : validateTimeRange(...)
+Service --> RepoPort : findTalk(), findConflicts(),\nupdateSchedule(), recordChange()
+RepoPort <|.. PgRepo
+PgRepo --> DB : SQL
+Service --> QueuePort : publishScheduleChanged(...)
+QueuePort <|.. BullAdapter
+BullAdapter --> Redis : enqueue job
+
+note bottom of Service
+  Координирует сценарий:
+  проверка → сохранение → публикация задачи.
+end note
+@enduml

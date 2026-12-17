@@ -1,0 +1,38 @@
+@startuml
+!define RECTANGLE class
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+
+actor "Участник" as Participant
+actor "Докладчик" as Speaker
+actor "Организатор" as Organizer
+actor "Персонал мероприятия" as Staff
+
+rectangle "Conference Management System" {
+  rectangle "Web Application\n[SPA]\nReact + TypeScript" as Web
+  rectangle "Backend API\n[Container]\nNode.js + TypeScript\nHTTP API" as API #FFF2CC
+  database "PostgreSQL\n[Database]" as DB
+  queue "Redis + BullMQ\n[Queue]" as Redis
+  rectangle "Notification Worker\n[Container]\nNode.js + BullMQ" as Worker
+}
+
+cloud "External Communications Provider\n[Email / SMS / Telephone]" as Provider
+
+Participant --> Web : Просмотр расписания,\nголосование, оценки
+Speaker --> Web : Управление докладами
+Organizer --> Web : Управление расписанием
+Staff --> Web : Корректировка помещений
+
+Web --> API : HTTPS / JSON\nзапросы API
+API --> DB : TCP / PostgreSQL\nчтение и запись
+API --> Redis : Redis protocol\nпубликация задач
+Redis --> Worker : BullMQ\nполучение задач
+Worker --> Provider : HTTPS\nотправка уведомлений
+
+note right of API
+  Контейнер, детализируемый
+  в лабораторной работе №3.
+end note
+@enduml

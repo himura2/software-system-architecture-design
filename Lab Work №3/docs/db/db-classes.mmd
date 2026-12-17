@@ -1,0 +1,64 @@
+erDiagram
+    USERS {
+        UUID id PK "NOT NULL"
+        VARCHAR email UK "NOT NULL UNIQUE"
+        VARCHAR full_name "NOT NULL"
+        VARCHAR role "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+
+    CONFERENCES {
+        UUID id PK "NOT NULL"
+        VARCHAR title "NOT NULL"
+        TEXT description "NULL"
+        TIMESTAMPTZ starts_at "NOT NULL"
+        TIMESTAMPTZ ends_at "NOT NULL"
+        UUID organizer_id FK "NOT NULL"
+    }
+
+    ROOMS {
+        UUID id PK "NOT NULL"
+        UUID conference_id FK "NOT NULL"
+        VARCHAR name "NOT NULL"
+        INT capacity "NOT NULL"
+    }
+
+    TALKS {
+        UUID id PK "NOT NULL"
+        UUID conference_id FK "NOT NULL"
+        UUID room_id FK "NULL"
+        UUID speaker_id FK "NOT NULL"
+        VARCHAR title "NOT NULL"
+        TEXT abstract "NULL"
+        TIMESTAMPTZ starts_at "NOT NULL"
+        TIMESTAMPTZ ends_at "NOT NULL"
+    }
+
+    CONFERENCE_PARTICIPANTS {
+        UUID conference_id PK, FK "NOT NULL"
+        UUID participant_id PK, FK "NOT NULL"
+        TIMESTAMPTZ registered_at "NOT NULL"
+    }
+
+    SCHEDULE_CHANGE_EVENTS {
+        UUID id PK "NOT NULL"
+        UUID conference_id FK "NOT NULL"
+        UUID talk_id FK "NOT NULL"
+        UUID changed_by FK "NOT NULL"
+        TIMESTAMPTZ changed_at "NOT NULL"
+        TIMESTAMPTZ old_starts_at "NULL"
+        TIMESTAMPTZ new_starts_at "NOT NULL"
+        UUID old_room_id FK "NULL"
+        UUID new_room_id FK "NULL"
+    }
+
+    USERS ||--o{ CONFERENCES : organizes
+    CONFERENCES ||--|{ ROOMS : contains
+    CONFERENCES ||--o{ TALKS : schedules
+    ROOMS ||--o{ TALKS : hosts
+    USERS ||--o{ TALKS : presents
+    USERS ||--o{ CONFERENCE_PARTICIPANTS : registers
+    CONFERENCES ||--o{ CONFERENCE_PARTICIPANTS : has
+    CONFERENCES ||--o{ SCHEDULE_CHANGE_EVENTS : records
+    TALKS ||--o{ SCHEDULE_CHANGE_EVENTS : changed
+    USERS ||--o{ SCHEDULE_CHANGE_EVENTS : performs

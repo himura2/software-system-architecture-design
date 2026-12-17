@@ -1,0 +1,69 @@
+@startuml
+title ВИ-01 — Изменение расписания конференции организатором
+autonumber
+actor Organizer as "Организатор"
+participant Web as "Web Application\n(React SPA)"
+participant Controller as "Schedule Controller\n(HTTP)"
+participant Service as "Schedule Service\n(Application)"
+participant Rules as "Schedule Rules\n(Domain)"
+participant Repository as "PostgreSQL Schedule Repository"
+database DB as "PostgreSQL"
+participant Queue as "BullMQ Notification Queue"
+queue Redis as "Redis"
+
+Organizer -> Web : submitScheduleChange(talkId, roomId, startAt, endAt)
+Web -> Controller : POST /talks/{talkId}/schedule\nchangeSchedule(talkId, request)
+activate Controller
+Controller -> Service : changeSchedule(talkId, organizerId, roomId, startAt, endAt)
+activate Service
+
+Service -> Rules : isValidTimeRange(startAt, endAt)
+activate Rules
+Rules --> Service : true / false
+deactivate Rules
+
+alt Некорректный временной интервал
+  Service --> Controller : failure("Invalid time range")
+  Controller --> Web : HTTP 400 Bad Request
+  Web --> Organizer : showValidationError()
+else Интервал корректен
+  Service -> Repository : findTalk(talkId)
+  activate Repository
+  Repository -> DB : SELECT talk by id
+  DB --> Repository : Talk row
+  Repository --> Service : Talk
+  deactivate Repository
+
+  Service -> Repository : findConflicts(roomId, startAt, endAt, talkId)
+  activate Repository
+  Repository -> DB : SELECT overlapping talks\nin room and time range
+  DB --> Repository : conflict rows
+  Repository --> Service : conflicts[]
+  deactivate Repository
+
+  alt Помещение занято
+    Service --> Controller : failure("Room is occupied")
+    Controller --> Web : HTTP 409 Conflict
+    Web --> Organizer : showConflictError()
+  else Конфликтов нет
+    Service -> Repository : updateSchedule(talkId, roomId, startAt, endAt)
+    activate Repository
+    Repository -> DB : BEGIN; UPDATE talks; INSERT schedule_change_events; COMMIT
+    DB --> Repository : Updated Talk
+    Repository --> Service : updatedTalk
+    deactivate Repository
+
+    Service -> Queue : publishScheduleChanged(conferenceId, talkId, oldSchedule, newSchedule)
+    Queue -> Redis : add("schedule-changed", payload)
+    Redis --> Queue : jobId
+    Queue --> Service : queued(jobId)
+
+    Service --> Controller : success(updatedTalk)
+    Controller --> Web : HTTP 200 OK + updatedTalk
+    Web --> Organizer : showSuccess()
+  end
+end
+
+deactivate Service
+deactivate Controller
+@enduml
